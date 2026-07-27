@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bd-config
+data: 
+  POSTGRES_HOST: 
+  POSTGRES_DB: devops
+  POSTGRES_USER: devops

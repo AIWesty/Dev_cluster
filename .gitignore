@@ -13,3 +13,5 @@ Thumbs.db
 
 *.log
 tmp/
+
+kubernetes/app/secret.yml
