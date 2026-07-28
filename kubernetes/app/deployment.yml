@@ -1,0 +1,58 @@
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: fastapi-app
+    namespace: dev
+    labels: 
+      app: fastapi-app
+  spec: 
+    replicas: 4
+    selector:  #указываем на какие поды перенаправлять трафик 
+      matchLabels:
+        app: fastapi-app
+    template: 
+      metadata:
+        labels:
+          app: fastapi-app #прокидываем лейблы в шаблон 
+      spec:
+        containers: 
+        - name: fastapi
+          image: fastapi-app:latest #локальнный образ
+          imagePullPolicy: Never # не тянуть с интернета
+          ports: 
+          - containerPort: 8000
+            protocol: TCP
+          
+          envFrom:
+          - configMapRef:
+              name: bd-config
+          - secretRef:
+              name: postgres-secret
+          
+          env:
+          - name: APP_ENV
+            value: "development"
+          
+          
+          livenessProbe: 
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          # Проверка готовности: прежде чем пускать трафик на под,
+          # Kubernetes убедится, что он готов
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          # Лимиты ресурсов (не даём поду сожрать всю память/CPU)
+          resources:
+            requests:
+              cpu: "50m"       # Минимум: 5% одного ядра
+              memory: "64Mi"   # Минимум: 64 МБ RAM
+            limits:
+              cpu: "200m"      # Максимум: 20% одного ядра
+              memory: "128Mi"  # Максимум: 128 МБ RAM

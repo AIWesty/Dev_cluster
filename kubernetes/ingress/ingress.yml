@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fastapi-ingress
+  namespace: dev
+  annotations:
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: api.dev.local # Замените на ваш домен, или оставьте так для теста
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: fastapi-service  # Имя сервиса, который мы создали выше
+                port:
+                  number: 80           # Порт сервиса (НЕ 8000!)

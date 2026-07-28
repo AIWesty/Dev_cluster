@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service  #стабильный айпи для подов(1 сервиса)
+metadata:
+  name: fastapi-service
+  namespace: dev
+  labels:
+    app: fastapi-app
+spec:
+  type: ClusterIP  # Стандартный тип для работы с Ingress
+  selector: #идет вначале ингресс, потом сюда в сервис, селектор указывает куда отправлять трафик
+    app: fastapi-app  # должен совпадать с лейблами деплоймента
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          # Порт, на котором сервис слушает внутри кластера (для Ingress)
+      targetPort: 8000  # Порт, который слушает ваш контейнер (FastAPI)
