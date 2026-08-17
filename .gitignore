@@ -5,6 +5,11 @@ venv/
 env/
 .env
 
+secret.yml
+*.key
+*.pem
+
+
 .DS_Store
 Thumbs.db
 .vscode/

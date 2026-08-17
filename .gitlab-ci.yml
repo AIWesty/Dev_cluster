@@ -1,0 +1,30 @@
+stages: 
+  - build
+  - test
+
+variables: 
+  IMAGE_TAG: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  DOCKER_TLS_CERTDIR: "/certs"
+
+build: 
+  stage: build
+  tags: 
+    - docker
+
+  script: #перенаправляем пароль от CI в логин, принимаем в stdin, делаем билд образа c тегом коммита и пуш в registry 
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker build --pull -f app/Dockerfile -t "$IMAGE_TAG" .
+    - docker push "$IMAGE_TAG"
+
+test: 
+  stage: test
+  tags:
+    - docker
+    
+  script: #запустим тестово контейнер, сделаем healthcheck и удалим его потом
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker pull "$IMAGE_TAG"
+    - docker run -d --name devops-lab-api "$IMAGE_TAG"
+    - sleep 3
+    - docker inspect --format='{{json .State.Health}}' devops-lab-api
+    - docker rm -f devops-lab-api
