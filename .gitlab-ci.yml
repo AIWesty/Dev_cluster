@@ -13,18 +13,38 @@ build:
 
   script: #перенаправляем пароль от CI в логин, принимаем в stdin, делаем билд образа c тегом коммита и пуш в registry 
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-    - docker build --pull -f app/Dockerfile -t "$IMAGE_TAG" .
+    - docker build --pull -t "$IMAGE_TAG" ./app 
     - docker push "$IMAGE_TAG"
 
-test: 
+test:
   stage: test
   tags:
     - docker
-    
-  script: #запустим тестово контейнер, сделаем healthcheck и удалим его потом
+
+  script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
     - docker pull "$IMAGE_TAG"
     - docker run -d --name devops-lab-api "$IMAGE_TAG"
-    - sleep 3
-    - docker inspect --format='{{json .State.Health}}' devops-lab-api
-    - docker rm -f devops-lab-api
+    - |
+      for i in $(seq 1 30); do
+        STATUS=$(docker inspect --format='{{.State.Health.Status}}' devops-lab-api)
+        echo "Health: $STATUS"
+
+        case "$STATUS" in
+          healthy)
+            exit 0
+            ;;
+          unhealthy)
+            docker logs devops-lab-api
+            exit 1
+            ;;
+        esac
+
+        sleep 2
+      done
+
+      docker logs devops-lab-api
+      exit 1
+
+  after_script:
+    - docker rm -f devops-lab-api 2>/dev/null || true
