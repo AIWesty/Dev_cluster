@@ -20,3 +20,5 @@ Thumbs.db
 tmp/
 
 kubernetes/app/secret.yaml
+
+terraform/.terraform/providers/*
